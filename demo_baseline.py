@@ -17,7 +17,7 @@ V, active, freq, frames = make_music(seed=0)
 V_original = V.copy()
 
 # Run baseline NMF
-W, H, losses = nmf_baseline(V, K=3, steps=500, seed=1)
+W, H, losses = nmf_baseline(V, K=3, steps=500, seed=0)
 
 # Reconstruct the spectrogram
 Z = W @ H
