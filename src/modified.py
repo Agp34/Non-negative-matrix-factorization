@@ -63,5 +63,5 @@ def estimate_activations_smooth(V, W, lam=0.1, steps=100, seed=0):
         )
 
 
-    np.all(np.diff(objectives) <= 1e-8))
+    np.all(np.diff(objectives) <= 1e-8)
     return H, np.array(losses)

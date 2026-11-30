@@ -9,6 +9,8 @@ import matplotlib.pyplot as plt
 from src.data import make_music
 from src.baseline import estimate_activations
 from src.modified import estimate_activations_smooth
+from src.metrics import f1_score
+
 
 # Load the dictionary and generate a recording
 W = np.load("dictionary.npy")
@@ -20,7 +22,7 @@ H_base, losses_base = estimate_activations(
 )
 
 H_smooth, losses_smooth = estimate_activations_smooth(
-    V, W, lam=10.0, steps=100, seed=0
+    V, W, lam=1.0, steps=100, seed=0
 )
 
 # Check that removing smoothing gives the baseline result
@@ -36,6 +38,15 @@ print("Zero smoothing test passed")
 # Match the components to the musical notes
 H_base = H_base[[2, 0, 1], :]
 H_smooth = H_smooth[[2, 0, 1], :]
+
+# Compare note detection accuracy
+threshold = 0.5
+
+f1_base = f1_score(H_base, active, threshold)
+f1_smooth = f1_score(H_smooth, active, threshold)
+
+print("Baseline F1 score:", f1_base)
+print("Modified F1 score:", f1_smooth)
 
 notes = ["A3", "C#4", "E4"]
 
