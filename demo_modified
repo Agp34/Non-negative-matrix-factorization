@@ -1,0 +1,82 @@
+"""
+Compare baseline NMF with temporally smoothed NMF
+using the same recording and spectral dictionary.
+"""
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+from src.data import make_music
+from src.baseline import estimate_activations
+from src.modified import estimate_activations_smooth
+
+# Load the dictionary and generate a recording
+W = np.load("dictionary.npy")
+V, active, freq, frames = make_music(seed=10)
+
+# Estimate activations using both methods
+H_base, losses_base = estimate_activations(
+    V, W, steps=100, seed=0
+)
+
+H_smooth, losses_smooth = estimate_activations_smooth(
+    V, W, lam=10.0, steps=100, seed=0
+)
+
+# Check that removing smoothing gives the baseline result
+H_zero, losses_zero = estimate_activations_smooth(
+    V, W, lam=0, steps=100, seed=0
+)
+
+assert np.allclose(H_zero, H_base)
+assert np.allclose(losses_zero, losses_base)
+
+print("Zero smoothing test passed")
+
+# Match the components to the musical notes
+H_base = H_base[[2, 0, 1], :]
+H_smooth = H_smooth[[2, 0, 1], :]
+
+notes = ["A3", "C#4", "E4"]
+
+# Compare reconstruction losses
+print("Baseline KL loss:", losses_base[-1])
+print("Modified KL loss:", losses_smooth[-1])
+
+# Compare how much the activations change over time
+roughness_base = np.sum(np.diff(H_base, axis=1)**2)
+roughness_smooth = np.sum(np.diff(H_smooth, axis=1)**2)
+
+print("Baseline roughness:", roughness_base)
+print("Modified roughness:", roughness_smooth)
+
+# Compare the activations for each note
+fig, axes = plt.subplots(3, 1, figsize=(10, 8), sharex=True)
+
+for k in range(3):
+
+    axes[k].plot(frames, H_base[k, :], label="Baseline")
+    axes[k].plot(frames, H_smooth[k, :], label="Modified")
+
+    axes[k].set_title(notes[k])
+    axes[k].set_ylabel("Activation")
+    axes[k].legend()
+    axes[k].grid()
+
+axes[-1].set_xlabel("Time (s)")
+fig.tight_layout()
+
+# Compare reconstruction loss
+plt.figure()
+
+plt.semilogy(losses_base, label="Baseline")
+plt.semilogy(losses_smooth, label="Modified")
+
+plt.xlabel("Iteration")
+plt.ylabel("KL divergence")
+plt.title("NMF Convergence Comparison")
+plt.legend()
+plt.grid()
+plt.tight_layout()
+
+plt.show()
