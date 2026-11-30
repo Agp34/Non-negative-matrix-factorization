@@ -147,6 +147,29 @@ python ablation.py
 
 Close the figure windows before proceeding to the next script.
 
+### Quick Smoke Test
+
+To verify the installation and demonstrate both methods:
+
+```bash
+python smoke.py
+```
+
+This runs both algorithms on one synthetic recording,
+reports F1 and normalized KL divergence, and checks
+the validity of the numerical outputs.
+
+### Full Experiment
+
+```bash
+python run_experiments.py
+python analyse_results.py
+```
+
+The full experiment evaluates 100 paired recordings
+and saves the results to `results.csv`.
+The analysis script generates the four comparison figures.
+
 ## Code Attribution and AI Assistance
 
 The synthetic music generator was adapted from the EEP55C36
