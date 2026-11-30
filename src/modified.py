@@ -63,9 +63,5 @@ def estimate_activations_smooth(V, W, lam=0.1, steps=100, seed=0):
         )
 
 
-    print("Initial objective:", objectives[0])
-    print("Final objective:", objectives[-1])
-
-    print("Objective is non-increasing:",
     np.all(np.diff(objectives) <= 1e-8))
     return H, np.array(losses)
