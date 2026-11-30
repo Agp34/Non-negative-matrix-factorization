@@ -29,6 +29,35 @@ def kl_divergence(V, Z, eps=1e-10):
 
     return loss
 
+def estimate_activations(V, W, steps=100, seed=0):
+    """
+    Estimate note activations using an existing spectral dictionary
+    without changing the dictionary itself.
+    """
+
+    rng = np.random.default_rng(seed)
+    eps = 1e-10
+
+    K = W.shape[1]
+    T = V.shape[1]
+
+    # Initialize H
+    H = rng.random((K, T)) + eps
+
+    losses = [kl_divergence(V, W @ H)]
+
+    # Update H while keeping W constant
+    for iteration in range(steps):
+
+        Q = V / np.maximum(W @ H, eps)
+
+        H *= (W.T @ Q) / np.maximum(
+            W.sum(axis=0)[:, None], eps
+        )
+
+        losses.append(kl_divergence(V, W @ H))
+
+    return H, np.array(losses)
 
 def nmf_baseline(V, K=3, steps=100, seed=0):
     """
