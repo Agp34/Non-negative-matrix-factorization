@@ -74,6 +74,28 @@ different test conditions.
 | Test seeds | 100–119 |
 | Paired cases per condition | 20 |
 
+## Computational Environment
+
+All runtime measurements were performed on the same laptop
+using the following hardware and software:
+
+| Component | Specification |
+|---|---|
+| Processor | Intel Core Ultra 7 255H |
+| RAM | 32 GB |
+| Operating system | Windows 11 Pro (64-bit) |
+| Python | 3.14.7 |
+| NumPy | 2.5.5 |
+| SciPy | 1.18.1 |
+| Matplotlib | 3.11.2 |
+
+Runtime was measured using `perf_counter()` after an initial
+warm-up. Each method was executed three times per recording,
+and the median runtime was recorded.
+
+Dictionary learning and synthetic audio generation were
+excluded from the runtime measurements.
+
 ## Repository Structure
 
 | File | Description |
