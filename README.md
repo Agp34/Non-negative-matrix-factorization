@@ -147,6 +147,22 @@ python ablation.py
 
 Close the figure windows before proceeding to the next script.
 
+## Code Attribution and AI Assistance
+
+The synthetic music generator was adapted from the EEP55C36
+Final-project Mathematical Guide (Track A).
+
+The baseline NMF implementation follows the mathematical
+guide and the method described by Smaragdis and Brown (2003).
+
+The temporal smoothing modification was inspired by
+Virtanen (2007). The multiplicative update was adapted
+for the fixed-dictionary formulation used in this project.
+
+ChatGPT was used to assist with mathematical derivations,
+Python implementation, debugging, experimental design,
+statistical analysis and project documentation.
+
 ## References
 
 1. Smaragdis, P. and Brown, J. C. (2003).
