@@ -1,0 +1,400 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=1.65cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{titlesec}
+
+\titleformat{\section}
+  {\normalsize\bfseries}{\thesection}{0.5em}{}
+\titlespacing*{\section}{0pt}{5pt}{3pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\setlength{\textfloatsep}{5pt}
+\setlength{\intextsep}{5pt}
+\setlength{\abovecaptionskip}{3pt}
+
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{3pt}
+
+\begin{document}
+
+\begin{center}
+    {\Large\bfseries Temporal Smoothing in Non-negative Matrix
+    Factorization for Polyphonic Music Transcription}\\[4pt]
+    Antonis Agapiou\\
+    EEP55C36 --- Computational Methods and Algorithms
+\end{center}
+
+% ==================================================
+% PAGE 1
+% ==================================================
+
+\section{Problem and reproduction scope}
+
+Identifying individual notes becomes difficult when several
+notes are played simultaneously. Smaragdis and Brown
+\cite{smaragdis2003} addressed this problem using non-negative
+matrix factorization (NMF).
+
+I implemented the generalized Kullback--Leibler (KL)
+divergence formulation following the course guide
+\cite{guide}, and investigated whether adding temporal
+smoothing to the activation matrix improves note detection.
+The modification was inspired by Virtanen \cite{virtanen2007}.
+
+The assumption behind this change is that musical notes
+remain active over consecutive time frames. Reducing
+activation fluctuations may improve detection, but excessive
+smoothing could affect note boundaries.
+
+Let $V\in\mathbb{R}_{\geq0}^{F\times T}$ denote the magnitude
+spectrogram, where $F$ is the number of frequency bins
+and $T$ is the number of time frames. NMF approximates
+the spectrogram as
+\begin{equation}
+ V\approx WH,\qquad
+ W\in\mathbb{R}_{\geq0}^{F\times K},\qquad
+ H\in\mathbb{R}_{\geq0}^{K\times T}.
+\end{equation}
+Here, $K$ is the number of components, the columns of $W$
+represent spectral templates, and the rows of $H$ describe
+their activations over time.
+
+Magnitude spectrograms are only approximately additive,
+and individual components are not guaranteed to correspond
+to individual musical notes.
+
+\section{Baseline, modification and verification}
+
+The baseline minimizes the generalized KL divergence:
+\begin{equation}
+ D(V\|Z)=\sum_{f=1}^{F}\sum_{t=1}^{T}
+ \left[V_{ft}\ln\frac{V_{ft}}{Z_{ft}}
+ -V_{ft}+Z_{ft}\right],
+ \qquad Z=WH,
+ \label{eq:kl}
+\end{equation}
+where $f$ and $t$ index frequency bins and time frames.
+For $V_{ft}=0$, the logarithmic term is defined as zero.
+
+Starting from positive random matrices, the baseline
+computes the multiplicative updates
+\begin{equation}
+ Q_{ft}=\frac{V_{ft}}{Z_{ft}},\qquad
+ H_{kt}\leftarrow H_{kt}
+ \frac{\sum_f W_{fk}Q_{ft}}{\sum_f W_{fk}},
+ \qquad
+ W_{fk}\leftarrow W_{fk}
+ \frac{\sum_t H_{kt}Q_{ft}}{\sum_t H_{kt}},
+ \label{eq:baseline}
+\end{equation}
+where $k$ indexes the components. The matrix $Q$ is
+recalculated after updating $H$.
+Denominators are bounded below by $\epsilon=10^{-10}$
+to avoid division by zero. The columns of $W$ are normalized
+to sum to one, with corresponding rescaling of $H$
+to preserve $WH$.
+
+After dictionary learning, $W$ remains fixed.
+The modification introduces a squared-difference
+penalty on consecutive activations:
+\begin{equation}
+ J(H)=D(V\|WH)+\lambda R(H),\qquad
+ R(H)=\sum_{k=1}^{K}\sum_{t=2}^{T}
+ (H_{kt}-H_{k,t-1})^2,
+ \label{eq:modified}
+\end{equation}
+where $\lambda\geq0$ controls the regularization strength
+and $R(H)$ measures activation roughness.
+
+For interior time frames, differentiation gives
+\begin{equation}
+ \frac{\partial J}{\partial H_{kt}}
+ =\sum_f W_{fk}-\sum_f W_{fk}Q_{ft}
+ +2\lambda(2H_{kt}-H_{k,t-1}-H_{k,t+1}).
+\end{equation}
+
+Separating the positive and negative gradient terms
+gives the implemented update:
+\begin{equation}
+ H_{kt}\leftarrow H_{kt}
+ \frac{\sum_f W_{fk}Q_{ft}
+ +2\lambda(H_{k,t-1}+H_{k,t+1})}
+ {\sum_f W_{fk}+4\lambda H_{kt}}.
+ \label{eq:smoothing}
+\end{equation}
+
+At the first and last frames, only the existing neighbour
+is included, and the denominator uses $2\lambda H_{kt}$
+instead of $4\lambda H_{kt}$. For a single frame, the
+smoothing contribution is zero. Setting $\lambda=0$
+recovers the baseline update.
+
+The baseline recovered the known factorization
+\[
+ V=
+ \begin{bmatrix}2&4\\3&6\end{bmatrix},
+ \qquad
+ W=\begin{bmatrix}0.4\\0.6\end{bmatrix},
+ \qquad
+ H=\begin{bmatrix}5&10\end{bmatrix}.
+\]
+The zero-input test also passed. Numerical checks covered
+non-negativity, dimensions, finite outputs and input
+preservation. All 60 ablation cases reproduced the
+baseline when smoothing was disabled.
+
+
+% ==================================================
+% PAGE 2
+% ==================================================
+
+\section{Experimental design}
+
+The synthetic audio generator from the course guide
+\cite{guide} produces six-second recordings containing
+three pitches, 220, 277.18 and 329.63 Hz (A3, C\#4 and E4),
+with harmonics and additive Gaussian noise.
+
+The sampling frequency is 8 kHz, with a 512-sample
+Hann window and 384 samples of overlap. Each magnitude
+spectrogram contains 257 frequency bins and 372 time
+frames, with a frequency-bin spacing of 15.625 Hz and
+a time-frame spacing of 16 ms.
+
+During development, blind NMF merged A3 and E4 into
+a single component. Increasing the iteration count
+from 100 to 500 did not resolve this problem.
+A shared dictionary was therefore learned from ten
+recordings (seeds 0--9). Changing the initialization
+seed from 0 to 1 produced three distinguishable
+spectral templates.
+
+Component ordering was established using the development
+data and remained fixed throughout validation and testing.
+
+Validation used ten independent recordings
+(seeds 20--29). The activation threshold $\theta$
+was selected from $\{0.2,0.3,\ldots,0.7\}$, and the
+smoothing parameter from $\{0.1,1,10\}$.
+Maximizing mean validation F1 selected $\theta=0.7$
+for both methods and $\lambda=1$ for the modified method.
+The selected threshold was at the upper end of the
+tested grid.
+
+Final testing used 20 paired recordings per condition
+(seeds 100--119), giving 100 paired cases.
+
+\begin{table}[H]
+\centering
+\caption{Final experimental conditions.}
+\small
+\begin{tabular}{lp{0.66\linewidth}}
+\toprule
+Condition & Description \\
+\midrule
+Normal & Note durations of 350--650 ms. \\
+Short & Note durations of 150--300 ms. \\
+Very short & Note durations of 50--100 ms. \\
+Changed harmonics & Harmonic amplitude decay changed
+from $1/h$ to $1/h^2$, where $h$ is the harmonic index. \\
+Coinciding notes & A3 and E4 have identical onset
+times and durations. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both methods received identical spectrograms, spectral
+templates and initial activations (seed 0).
+Dictionary learning and activation estimation each used
+a fixed budget of 100 iterations rather than a convergence
+tolerance.
+
+The primary metric is the F1 score, calculated from
+binary note activations obtained using $H_{kt}>\theta$:
+\begin{equation}
+ F_1=\frac{2TP}{2TP+FP+FN},
+ \qquad
+ D_{\mathrm{norm}}=\frac{D(V\|WH)}{FT}.
+ \label{eq:metrics}
+\end{equation}
+Here, $TP$, $FP$ and $FN$ denote true positives,
+false positives and false negatives across note-time
+pairs. Higher F1 and lower normalized KL divergence
+indicate better detection and reconstruction respectively.
+
+Onset error is the mean absolute distance from each
+evaluated true onset to its nearest predicted onset.
+
+For each condition, paired F1 differences were calculated
+as $d_i=F_{1,i}^{\mathrm{mod}}-F_{1,i}^{\mathrm{base}}$,
+with 95\% confidence intervals
+\begin{equation}
+ \bar d\pm t_{0.975,n-1}\frac{s_d}{\sqrt{n}},
+\end{equation}
+where $\bar d$ is the mean difference, $s_d$ is its
+sample standard deviation, $n=20$ is the number of
+paired recordings and $t$ is the Student's
+$t$-distribution critical value.
+
+\section{Note detection results and ablation}
+
+\begin{table}[H]
+\centering
+\caption{Mean F1 scores and paired differences.
+Differences and confidence intervals are expressed
+in percentage points (pp).}
+\label{tab:f1}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+Condition & Baseline & Modified &
+$\Delta$ (pp) & 95\% CI (pp) \\
+\midrule
+Normal & 0.9930 & 0.9925 & -0.043 & [-0.192, 0.106] \\
+Short & 0.9710 & 0.9678 & -0.318 & [-0.534, -0.102] \\
+Very short & 0.8849 & 0.8949 & +0.995 & [0.012, 1.978] \\
+Changed harmonics & 0.9147 & 0.8922 & -2.257 & [-2.612, -1.903] \\
+Coinciding notes & 0.9895 & 0.9941 & +0.455 & [0.310, 0.600] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Smoothing improved the F1 score for very short and
+coinciding notes. However, the lower confidence bound
+for very short notes was close to zero. Normal notes
+showed no clear improvement, while the baseline performed
+slightly better for short notes.
+
+The ablation reproduced baseline activations and KL
+losses across 60 cases, confirming that the additional
+regularization terms account for the differences between
+the two implementations.
+
+
+% ==================================================
+% PAGE 3
+% ==================================================
+
+\section{Reconstruction quality and computational cost}
+
+\begin{figure}[H]
+ \centering
+ \includegraphics[width=0.60\linewidth]{F1_comparison.png}
+ \caption{Mean F1 scores across the five test conditions.
+ The paired confidence intervals are reported in
+ Table~\ref{tab:f1}.}
+ \label{fig:f1}
+\end{figure}
+
+On a development recording, increasing $\lambda$ from
+0 to 1 reduced the activation roughness $R(H)$ from
+12.83 to 6.52, a reduction of approximately 49.2\%.
+The corresponding KL loss increased from 37.57 to 39.51.
+
+Normalized KL divergence increased in all five final
+test conditions. For normal notes, the mean normalized
+loss increased from $3.622\times10^{-4}$ to
+$3.815\times10^{-4}$.
+
+The largest reduction in note detection performance
+occurred under changed harmonic profiles. The F1 score
+decreased by 2.26 percentage points, and the mean onset
+error increased from 3.20 to 13.73 ms.
+
+One possible explanation is that when the learned
+templates do not represent the input accurately,
+temporal smoothing causes incorrect activations to
+persist over consecutive frames.
+
+Runtime was measured after a warm-up, using the
+median of three repetitions per method on an Intel
+Core Ultra 7 255H with 32 GB RAM, excluding dictionary
+learning and audio generation.
+
+The modification introduced approximately 1--2\%
+additional runtime. Both methods have
+$\mathcal{O}(FTK)$ computational complexity per
+iteration, with smoothing adding
+$\mathcal{O}(KT)$ operations.
+
+\section{Conclusion and limitations}
+
+Temporal smoothing successfully reduced activation
+roughness and improved F1 by approximately 1.00 and
+0.45 percentage points for very short and coinciding
+notes, respectively. However, the increased reconstruction
+loss and reduced performance under changed harmonics
+show that the modification is not consistently better
+than baseline NMF.
+
+The experiments are limited to synthetic recordings
+containing three pitches and a fixed spectral dictionary.
+The coinciding-notes experiment tests activation
+estimation rather than dictionary learning from
+exclusively coinciding notes.
+
+The onset metric does not explicitly penalize missed
+notes, and onset measurements are limited by the
+16 ms frame spacing. Confidence intervals describe
+variation between recordings within each condition;
+they do not provide simultaneous coverage across
+all five conditions.
+
+\section{Reproduction and contribution}
+
+Repository:
+\url{https://github.com/Agp34/Non-negative-matrix-factorization}.
+
+Submission snapshot: tag \texttt{v1.0-submission}
+(full commit hash supplied with the submission).
+The README documents installation, verification and
+experiment commands. A clean-clone test successfully
+reproduced the reported non-timing metrics.
+
+\textbf{Assistance.}
+ChatGPT assisted with mathematical derivations,
+code generation, debugging, experimental design,
+analysis and report writing. The synthetic audio
+generator was adapted from the course guide.
+Further attribution and development history are
+provided in the repository.
+
+% ==================================================
+% REFERENCES
+% ==================================================
+
+\begin{thebibliography}{9}
+
+\bibitem{smaragdis2003}
+P. Smaragdis and J. C. Brown,
+``Non-negative Matrix Factorization for Polyphonic
+Music Transcription,''
+IEEE WASPAA, pp. 177--180, 2003.
+
+\bibitem{virtanen2007}
+T. Virtanen,
+``Monaural Sound Source Separation by Nonnegative
+Matrix Factorization With Temporal Continuity
+and Sparseness Criteria,''
+IEEE Transactions on Audio, Speech, and Language
+Processing, vol. 15, no. 3, pp. 1066--1074, 2007.
+
+\bibitem{guide}
+EEP55C36, Final-project Mathematical Guide,
+Track A, Trinity College Dublin, 2026.
+
+\end{thebibliography}
+
+\end{document}
