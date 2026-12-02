@@ -170,6 +170,12 @@ The full experiment evaluates 100 paired recordings
 and saves the results to `results.csv`.
 The analysis script generates the four comparison figures.
 
+## Project Deliverables
+
+- [Technical Report](docs/Report.pdf)
+- [LaTeX Source](docs/main.tex)
+- [PowerPoint Presentation](docs/MiniProject.pptx)
+
 ## Code Attribution and AI Assistance
 
 The synthetic music generator was adapted from the EEP55C36
