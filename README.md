@@ -172,9 +172,9 @@ The analysis script generates the four comparison figures.
 
 ## Project Deliverables
 
-- [Technical Report](docs/Report.pdf)
-- [LaTeX Source](docs/main.tex)
-- [PowerPoint Presentation](docs/MiniProject.pptx)
+- [Technical Report](Docs/Computational_Methods_Mini_Project.pdf)
+- [LaTeX Source](Docs/main.tex)
+- [PowerPoint Presentation](Docs/MiniProject.pptx)
 
 ## Code Attribution and AI Assistance
 
